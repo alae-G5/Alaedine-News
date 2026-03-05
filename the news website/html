@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Alaedine News</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+    body { margin: 0; font-family: Arial, sans-serif; background: #f4f4f4; }
+    header { background: #1a1a1a; color: white; padding: 20px; text-align: center; font-size: 32px; font-weight: bold; }
+    nav { background: #333; display: flex; justify-content: center; gap: 20px; padding: 12px 0; flex-wrap: wrap; }
+    nav button { background: #444; color: white; border: none; padding: 8px 14px; font-size: 16px; border-radius: 6px; cursor: pointer; transition: transform 0.15s, background 0.2s; }
+    nav button:hover { background: #666; }
+    nav button:active { transform: scale(1.1); }
+    .container { max-width: 1100px; margin: auto; padding: 20px; }
+    .article { background: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    .article img { width: 100%; border-radius: 6px; margin-bottom: 12px; }
+    .meta { font-size: 12px; color: #777; margin-bottom: 8px; }
+    footer { background: #1a1a1a; color: white; text-align: center; padding: 15px; margin-top: 40px; }
+</style>
+</head>
+
+<body>
+
+<header>Alaedine News</header>
+
+<nav>
+    <button onclick="loadNews('general')">All</button>
+    <button onclick="loadNews('world')">World</button>
+    <button onclick="loadNews('technology')">Technology</button>
+    <button onclick="loadNews('sports')">Sports</button>
+    <button onclick="loadNews('business')">Business</button>
+</nav>
+
+<!-- SEARCH BAR -->
+<div style="text-align:center; margin:20px;">
+    <input id="searchInput" type="text" placeholder="Search news..." 
+           style="padding:8px; width:250px; border-radius:6px; border:1px solid #ccc;">
+    <button onclick="searchNews()" 
+            style="padding:8px 14px; border:none; background:#0078d4; color:white; border-radius:6px;">
+        Search
+    </button>
+</div>
+
+<!-- REFRESH BUTTON -->
+<div style="text-align:center; margin-bottom:20px;">
+    <button onclick="refreshNews()" 
+            style="padding:8px 14px; border:none; background:#444; color:white; border-radius:6px;">
+        Refresh News
+    </button>
+</div>
+
+<!-- NEWS CONTAINER -->
+<div class="container" id="newsContainer">
+    <h2>Loading news...</h2>
+</div>
+
+<footer>
+    © 2026 Alaedine News — All Rights Reserved
+</footer>
+
+<script>
+const API_KEY = "5c9bb270a392491cb0a5d95ff94c4f99";
+const container = document.getElementById("newsContainer");
+
+let currentCategory = "general";
+let currentPage = 1;
+let isLoading = false;
+let currentSearch = "";
+
+// Build query for categories
+function buildQuery(category) {
+    if (category === "general") return "latest news";
+    if (category === "world") return "world news";
+    if (category === "technology") return "technology news";
+    if (category === "sports") return "sports news";
+    if (category === "business") return "business news";
+    return "news";
+}
+
+// Load news (category or search)
+async function loadNews(category = "general", page = 1) {
+    if (isLoading) return;
+    isLoading = true;
+
+    if (page === 1) container.innerHTML = "<h2>Loading news...</h2>";
+
+    currentCategory = category;
+    currentPage = page;
+
+    let query = currentSearch !== "" ? currentSearch : buildQuery(category);
+
+    const url = `https://newsapi.org/v2/everything?q=${encodeURIComponent(query)}&language=en&pageSize=10&page=${page}&sortBy=publishedAt&apiKey=${API_KEY}`;
+
+    try {
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if (page === 1) container.innerHTML = "";
+
+        if (!data.articles || data.articles.length === 0) {
+            if (page === 1) container.innerHTML = "<h2>No news found.</h2>";
+            isLoading = false;
+            return;
+        }
+
+        data.articles.forEach(article => {
+            const card = document.createElement("div");
+            card.className = "article";
+
+            const img = article.urlToImage || "https://via.placeholder.com/900x300?text=No+Image";
+            const source = article.source?.name || "Unknown source";
+            const date = article.publishedAt ? new Date(article.publishedAt).toLocaleString() : "";
+
+            card.innerHTML = `
+                <img src="${img}">
+                <div class="meta">${source} • ${date}</div>
+                <h2>${article.title || "No title"}</h2>
+                <p>${article.description || "No description available."}</p>
+                <a href="${article.url}" target="_blank">Read more</a>
+            `;
+
+            container.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error(error);
+        container.innerHTML = "<h2>Error loading news.</h2>";
+    }
+
+    isLoading = false;
+}
+
+// Refresh button → reload page 1
+function refreshNews() {
+    currentSearch = "";
+    currentPage = 1;
+    loadNews(currentCategory, 1);
+}
+
+// Infinite scroll
+window.addEventListener("scroll", () => {
+    if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 200) {
+        if (!isLoading) {
+            currentPage++;
+            loadNews(currentCategory, currentPage);
+        }
+    }
+});
+
+// Search bar
+function searchNews() {
+    const input = document.getElementById("searchInput").value.trim();
+    currentSearch = input;
+    loadNews(currentCategory, 1);
+}
+
+// First load
+loadNews();
+</script>
+
+</body>
+</html>
